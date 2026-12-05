@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Продли — админка</title>
+  <link rel="stylesheet" href="/widget.css">
+  <style>
+    .admin { max-width: 900px; margin: 0 auto; padding: 20px; }
+    .admin h1 { font-size: 22px; }
+    .panel { background: var(--card); border-radius: 12px; padding: 14px;
+             margin-bottom: 14px; }
+    .panel h2 { font-size: 16px; margin: 0 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceef5; }
+    .btn { padding: 7px 12px; border: 0; border-radius: 8px;
+           background: var(--accent); color: #fff; cursor: pointer; }
+    .btn.gray { background: #6b7280; }
+    #auth-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    #auth-row input { flex: 1; padding: 9px; border: 1px solid #d3d7e3;
+                      border-radius: 8px; }
+    pre.log { font-size: 12px; max-height: 320px; overflow: auto;
+              background: #f2f4fa; padding: 10px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="admin">
+    <h1>Админка «Продли» <a href="/" style="font-size:14px">← чат</a></h1>
+    <div id="auth-row">
+      <input id="admin-token" type="password" placeholder="Админ-токен (X-Admin-Token)">
+      <button class="btn" id="auth-btn">Войти</button>
+    </div>
+    <div id="content" class="hidden">
+      <div class="panel">
+        <h2>Профили клиентов</h2>
+        <table id="tenants"></table>
+      </div>
+      <div class="panel">
+        <h2>Подписки</h2>
+        <table id="subs"></table>
+      </div>
+      <div class="panel">
+        <h2>Метрики</h2>
+        <pre id="metrics"></pre>
+      </div>
+      <div class="panel">
+        <h2>Вызовы MCP (журнал)</h2>
+        <pre id="audit"></pre>
+      </div>
+      <div class="panel">
+        <h2>Инструменты MCP (allowlist)</h2>
+        <pre id="tools"></pre>
+      </div>
+    </div>
+  </div>
+  <script src="/admin.js"></script>
+</body>
+</html>

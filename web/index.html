@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Продли — подписки без ручной работы</title>
+  <link rel="stylesheet" href="/widget.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Продли</h1>
+    <p class="lead">AI-агент, который берёт подписки на себя:
+      оплата, автопродление, чеки по 54-ФЗ и возвраты — в одном чате.</p>
+    <ul class="value">
+      <li>Ссылка на оплату за пару сообщений — без кабинета</li>
+      <li>Продление списывается само, чек приходит с каждой операцией</li>
+      <li>Возвраты — с проверкой остатка и подтверждением</li>
+    </ul>
+  </header>
+
+  <main class="chat-wrap">
+    <div id="chat" class="chat" aria-live="polite"></div>
+    <div id="thinking" class="thinking hidden">Агент думает…</div>
+    <form id="form" class="composer" autocomplete="off">
+      <input id="message" type="text" maxlength="2000"
+             placeholder="Например: хочу подписку за 399 ₽" required>
+      <button type="submit">Отправить</button>
+    </form>
+  </main>
+
+  <footer class="foot">
+    <a href="/admin">админка</a>
+  </footer>
+
+  <script src="/widget.js"></script>
+</body>
+</html>
