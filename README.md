@@ -124,3 +124,11 @@ Fallback, если порт недоступен: quick-туннель (cloudfla
 - [docs/demo-script.md](docs/demo-script.md) — сценарий 5 минут
 - [docs/limitations.md](docs/limitations.md) — честные ограничения
 - [docs/reference-yookassa.md](docs/reference-yookassa.md) — справочник MCP
+
+## Лицензия
+
+© 2026 Хальзев Игорь Константинович, Игнаткин Никита Александрович
+
+Код распространяется под [Apache License 2.0](LICENSE) — свободно для
+использования, изменения и распространения в коммерческих и некоммерческих
+целях с указанием авторства. Полный текст: [LICENSE](LICENSE).
