@@ -82,31 +82,46 @@ class YooKassaMCP:
         self.timeout = timeout
         self.transport_pref = transport
         self.connected = False
+        self._mode: str | None = None  # "raw" | "streamable" | "sse"
         self._session = None
+        self._session_id: str | None = None
         self._http: httpx.AsyncClient | None = None
         self._tools: list[ToolSchema] | None = None
 
     async def connect(self) -> None:
-        """Подключиться: streamable-http; при неудаче (auto) — SSE.
+        """Подключиться: прямой JSON-RPC (stateless); при неудаче (auto) —
+        SDK-транспорты streamable-http, затем SSE.
 
         Все сбои транспорта (включая CancelledError из anyio/MCP-SDK)
         нормализуются в MCPError, чтобы стартовое подключение не роняло
         приложение и авто-reconnect работал единообразно.
         """
-        names = (["streamable", "sse"] if self.transport_pref == "auto"
+        names = (["raw", "streamable", "sse"] if self.transport_pref == "auto"
                  else [self.transport_pref])
         last: BaseException | None = None
         for name in names:
             try:
                 await self._open(name)
                 self.connected = True
+                self._mode = name
                 return
             except BaseException as e:
                 last = e
         raise MCPError(f"Не удалось подключиться к MCP ({self.url}): {last}")
 
     async def _open(self, name: str) -> None:
-        """Открыть транспорт и сессию для указанного транспорта."""
+        """Открыть транспорт. raw — прямой JSON-RPC; остальные — mcp SDK."""
+        if name == "raw":
+            headers = {"Authorization": f"Bearer {self._token}",
+                       "Content-Type": "application/json",
+                       "Accept": "application/json, text/event-stream"}
+            self._http = httpx.AsyncClient(headers=headers, timeout=self.timeout)
+            await self._rpc("initialize", {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "prodli", "version": "1.0"},
+            })
+            return
         from mcp import ClientSession
 
         headers = {"Authorization": f"Bearer {self._token}"}
@@ -143,6 +158,46 @@ class YooKassaMCP:
             pass
         return self.connected
 
+    async def _rpc(self, method: str, params: dict | None = None) -> dict | None:
+        """Один JSON-RPC-запрос (stateless, без сессий и SSE-потоков).
+
+        Сервер ЮKassa отвечает прямым JSON (иногда — SSE-одеялом);
+        mcp-session-id подхватывается, если сервер его выдаст.
+        Транспортные сбои пробрасываются как httpx.HTTPError —
+        call() делает на них один безопасный ретрай; всё остальное — MCPError.
+        """
+        if self._http is None:
+            raise MCPError("MCP не подключён: сначала connect()")
+        payload: dict = {"jsonrpc": "2.0",
+                         "id": int(time.monotonic() * 1000) % 10**9,
+                         "method": method}
+        if params is not None:
+            payload["params"] = params
+        headers: dict = {}
+        if self._session_id:
+            headers["mcp-session-id"] = self._session_id
+        resp = await self._http.post(self.url, json=payload, headers=headers)
+        sid = resp.headers.get("mcp-session-id")
+        if sid:
+            self._session_id = sid
+        if resp.status_code >= 400:
+            raise MCPError(f"MCP {method}: HTTP {resp.status_code}: "
+                           f"{resp.text[:200]}", status=resp.status_code)
+        body = resp.text
+        ctype = resp.headers.get("content-type", "")
+        if "text/event-stream" in ctype:
+            data = [l[5:].strip() for l in body.splitlines() if l.startswith("data:")]
+            if not data:
+                raise MCPError(f"MCP {method}: пустой SSE-ответ")
+            body = data[-1]
+        try:
+            doc = json.loads(body)
+        except json.JSONDecodeError:
+            raise MCPError(f"MCP {method}: не-JSON ответ: {body[:200]}")
+        if isinstance(doc, dict) and doc.get("error"):
+            raise MCPError(f"MCP {method}: {doc['error']}")
+        return doc.get("result") if isinstance(doc, dict) else None
+
     async def close(self) -> None:
         """Закрыть сессию, транспорт и httpx-клиент (сбои SDK-чистки не критичны)."""
         session, self._session = self._session, None
@@ -157,6 +212,15 @@ class YooKassaMCP:
     async def list_tools(self) -> list[ToolSchema]:
         """Список инструментов сервера (кэшируется в клиенте)."""
         if self._tools is None:
+            if self._mode == "raw":
+                res = await self._rpc("tools/list", {})
+                self._tools = [
+                    ToolSchema(t.get("name", ""), (t.get("description") or "").strip(),
+                               t.get("inputSchema") or t.get("input_schema") or {})
+                    for t in ((res or {}).get("tools") or [])
+                    if isinstance(t, dict) and t.get("name")
+                ]
+                return self._tools
             if self._session is None:
                 raise MCPError("MCP не подключён: сначала connect()")
             try:
@@ -208,6 +272,19 @@ class YooKassaMCP:
 
     async def _do_call(self, name: str, arguments: dict) -> dict:
         """Один сырой вызов инструмента."""
+        if self._mode == "raw":
+            res = await self._rpc("tools/call", {"name": name, "arguments": arguments})
+            is_err = bool(isinstance(res, dict) and res.get("isError"))
+            parts = [b.get("text", "") for b in ((res or {}).get("content") or [])
+                     if isinstance(b, dict) and b.get("text")]
+            text = "\n".join(parts)
+            if is_err:
+                raise MCPError(f"Инструмент {name} вернул ошибку: {text[:500]}")
+            try:
+                data = json.loads(text)
+                return data if isinstance(data, dict) else {"items": data}
+            except (json.JSONDecodeError, TypeError):
+                return {"raw": text}
         result = await self._session.call_tool(name, arguments)
         if getattr(result, "isError", False):
             raise MCPError(f"Инструмент {name} вернул ошибку: "
