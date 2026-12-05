@@ -144,20 +144,28 @@ class YooKassaMCP:
         return self.connected
 
     async def close(self) -> None:
-        """Закрыть сессию, транспорт и httpx-клиент."""
+        """Закрыть сессию, транспорт и httpx-клиент (сбои SDK-чистки не критичны)."""
         session, self._session = self._session, None
         http, self._http = self._http, None
-        _aexit(session)
-        if http is not None:
-            await http.aclose()
         self.connected = False
+        with contextlib.suppress(BaseException):
+            _aexit(session)
+        if http is not None:
+            with contextlib.suppress(BaseException):
+                await http.aclose()
 
     async def list_tools(self) -> list[ToolSchema]:
         """Список инструментов сервера (кэшируется в клиенте)."""
         if self._tools is None:
             if self._session is None:
                 raise MCPError("MCP не подключён: сначала connect()")
-            res = await self._session.list_tools()
+            try:
+                res = await self._session.list_tools()
+            except BaseException as e:
+                # Сбои MCP-SDK (anyio WouldBlock/CancelledError и пр.)
+                # нормализуем в MCPError и сбиваем сессию — ensure() переподключит.
+                await self.close()
+                raise MCPError(f"MCP list_tools: {e}")
             self._tools = [
                 ToolSchema(t.name, (t.description or "").strip(),
                            getattr(t, "input_schema", None) or getattr(t, "inputSchema", None) or {})

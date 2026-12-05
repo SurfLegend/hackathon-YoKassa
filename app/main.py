@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -57,11 +57,13 @@ async def _connect_mcp(deps: AppDeps) -> None:
             await client.connect()
             tools = await client.list_tools()
             log.info("MCP подключён: %s (%d инструментов)", tenant_id, len(tools))
-        except Exception as e:
-            # Нормальный случай при заглушках/обрыве сети: старт не роняем,
+        except BaseException as e:
+            # Нормальный случай при заглушках/обрыве сети/сбое MCP-SDK
+            # (anyio CancelledError не является Exception): старт не роняем,
             # вызовы операций будут делать авто-reconnect (см. ensure()).
             log.warning("MCP %s недоступен: %s", tenant_id, e)
-            await client.close()
+            with suppress(BaseException):
+                await client.close()
 
 
 @asynccontextmanager
