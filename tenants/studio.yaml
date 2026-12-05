@@ -1,0 +1,20 @@
+# Демо-профиль: студия занятий. period_seconds — ускоренное демо (120 с);
+# боевое значение: 2592000 (30 дней).
+id: studio
+name: "Студия «Ритм»"
+shop_id: "shop-studio-demo"
+mcp_token_env: MCP_TOKEN_STUDIO
+tax_system_code: 3          # УСН «доходы минус расходы» — сверить в ЛК
+auto_approve_renewals: true
+refund_payment_mode: full_payment
+description: "Демо-профиль: подписка на занятия, автопродление без подтверждения"
+tariffs:
+  - id: month
+    name: "Подписка на занятия"
+    amount: "399.00"
+    period_seconds: 120
+    period_seconds_prod: 2592000
+    receipt_description: "Подписка на месяц занятий"
+    payment_subject: service
+    payment_mode: full_prepayment   # предоплата за период
+    vat_code: 1                     # без НДС

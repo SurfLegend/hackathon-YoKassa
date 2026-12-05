@@ -1,0 +1,20 @@
+# Второй клиент: онлайн-школа. Тот же MCP-токен, что у studio
+# (один тестовый магазин); разница — каталог и параметры.
+id: school
+name: "Онлайн-школа «Старт»"
+shop_id: "shop-school-demo"
+mcp_token_env: MCP_TOKEN_SCHOOL
+tax_system_code: 3          # УСН «доходы минус расходы» — сверить в ЛК
+auto_approve_renewals: false  # продление — только с подтверждением человека
+refund_payment_mode: full_payment
+description: "Демо-профиль: продление с подтверждением (approval-карточка)"
+tariffs:
+  - id: course
+    name: "Курс «Старт в профессии»"
+    amount: "1490.00"
+    period_seconds: 120
+    period_seconds_prod: 2592000
+    receipt_description: "Месяц курса «Старт в профессии»"
+    payment_subject: service
+    payment_mode: full_prepayment   # предоплата за период
+    vat_code: 1                     # без НДС
