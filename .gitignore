@@ -1,0 +1,9 @@
+.env
+data/
+*.db
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+smoke_report.json
+REPORT.md
