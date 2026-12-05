@@ -1,0 +1,21 @@
+# «Продли» — деплой. Один контейнер приложения наружу только на 8321.
+#
+# ВАЖНО: caddy в compose НЕ используется — на целевом VPS заняты 80/443.
+# Роутинг сабдомена → 8321 делает host-proxy (nginx/traefik на хосте),
+# см. README.md, раздел «Деплой».
+services:
+  app:
+    build: .
+    container_name: prodli
+    env_file: .env
+    ports:
+      - "8321:8000"
+    volumes:
+      - ./data:/app/data
+      - ./tenants:/app/tenants:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
